@@ -328,8 +328,9 @@ a { color: inherit; }
 }
 
 /* ---------- Жұмыстарымыз ---------- */
-.work { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 32px; align-items: stretch; }
-.project { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
+.project { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.shot__img { display: block; width: 100%; height: auto; border-radius: 8px; }
 .project__shot { background: var(--mist); border-radius: 14px; padding: 14px; border: 1px solid var(--line); }
 .shot__bar { display: flex; gap: 6px; margin-bottom: 12px; }
 .shot__bar span { width: 9px; height: 9px; border-radius: 50%; background: #CFCCDD; }
@@ -353,8 +354,10 @@ a { color: inherit; }
 .project--next p { color: var(--muted); }
 .project--next .btn { margin-top: 6px; }
 
+.project--next { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; }
+.project--next > div { min-width: 0; flex: 1 1 320px; display: grid; gap: 8px; }
 @media (max-width: 1020px) {
-  .work { grid-template-columns: 1fr; }
+  .project { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 600px) {
   .project { grid-template-columns: 1fr; gap: 20px; }
