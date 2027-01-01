@@ -20,6 +20,10 @@
       el.textContent = t(el.dataset.i18n);
     });
 
+    document.querySelectorAll("[data-i18n-alt]").forEach((el) => {
+      el.alt = t(el.dataset.i18nAlt);
+    });
+
     document.querySelectorAll("[data-lang]").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
     });
@@ -27,6 +31,7 @@
     nav.setAttribute("aria-label", t("nav.menu"));
     burger.setAttribute("aria-label", t("nav.menu"));
     status.textContent = "";
+    fallback.hidden = true;
 
     try { localStorage.setItem("bastau-lang", lang); } catch (e) {}
   }
@@ -53,6 +58,22 @@
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const TO = "bastauteam@gmail.com";
 
+  // Пошта бағдарламасы жоқ адамға: Gmail сілтемесі және мәтінді көшіру
+  const fallback = document.getElementById("formFallback");
+  const gmailLink = document.getElementById("gmailLink");
+  let requestText = "";
+
+  document.getElementById("copyRequest").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(requestText);
+      status.textContent = `${t("form.copied")} ${TO}`;
+      status.className = "form__status is-ok";
+    } catch (e) {
+      status.textContent = `${t("form.copyFail")} ${TO}`;
+      status.className = "form__status is-error";
+    }
+  });
+
   function setError(input, msg) {
     input.setAttribute("aria-invalid", "true");
     status.textContent = msg;
@@ -63,6 +84,7 @@
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+    fallback.hidden = true;
 
     const name = form.elements.name.value.trim();
     const phone = form.elements.phone.value.trim();
@@ -85,8 +107,14 @@
       message || "—"
     ].join("\n");
 
-    window.location.href =
-      `mailto:${TO}?subject=${encodeURIComponent(t("form.subject"))}&body=${encodeURIComponent(body)}`;
+    const subject = encodeURIComponent(t("form.subject"));
+    const encodedBody = encodeURIComponent(body);
+
+    requestText = body;
+    gmailLink.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${TO}&su=${subject}&body=${encodedBody}`;
+    fallback.hidden = false;
+
+    window.location.href = `mailto:${TO}?subject=${subject}&body=${encodedBody}`;
 
     status.textContent = t("form.ok");
     status.className = "form__status is-ok";

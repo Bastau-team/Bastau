@@ -132,6 +132,19 @@
 
         <div class="work">
           <article class="project">
+            <div class="project__shot">
+              <div class="shot__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+              <img class="shot__img" src="assets/work/ornek.jpg" width="1280" height="800" loading="lazy" alt="ORNEK сайтының басты беті" data-i18n-alt="work.p2.alt">
+            </div>
+            <div class="project__body">
+              <p class="project__type" data-i18n="work.p2.type">Сайт үлгісі</p>
+              <h3 data-i18n="work.p2.t">ORNEK — этно киімдер</h3>
+              <p data-i18n="work.p2.d">Қазақ өрнегіндегі заманауи киімдер дүкеніне арналған бір беттік сайт: коллекция мен бағалар, бренд тарихы, жасалу барысы және байланыс бөлімі.</p>
+              <a class="link" href="https://asilbekkarshiga99-droid.github.io/ornek/" target="_blank" rel="noopener" data-i18n="work.p2.link">Сайтты ашу</a>
+            </div>
+          </article>
+
+          <article class="project">
             <div class="project__shot" aria-hidden="true">
               <div class="shot__bar"><span></span><span></span><span></span></div>
               <div class="shot__page">
@@ -147,7 +160,7 @@
               <p class="project__type" data-i18n="work.p1.type">Сайт және дизайн</p>
               <h3 data-i18n="work.p1.t">Bastau сайты</h3>
               <p data-i18n="work.p1.d">Өз командамыздың сайты: үш тілде, телефонға бейімделген, өтінім формасы мен жиі қойылатын сұрақтар бөлімі бар.</p>
-              <a class="link" href="https://github.com/bastau-team/Site" target="_blank" rel="noopener" data-i18n="work.p1.link">Кодын GitHub-та көру</a>
+              <a class="link" href="https://github.com/Bastau-team/Bastau" target="_blank" rel="noopener" data-i18n="work.p1.link">Кодын GitHub-та көру</a>
             </div>
           </article>
 
@@ -301,6 +314,11 @@
           <button class="btn btn--coral" type="submit" data-i18n="form.submit">Өтінім жіберу</button>
           <p class="form__note" data-i18n="form.note">Батырманы басқанда пошта бағдарламаңыз дайын хатпен ашылады.</p>
           <p class="form__status" id="formStatus" role="status" aria-live="polite"></p>
+          <div class="form__fallback" id="formFallback" hidden>
+            <p data-i18n="form.fb.lead">Пошта ашылмады ма? Өтініміңіз дайын тұр:</p>
+            <a class="link" id="gmailLink" href="https://mail.google.com/" target="_blank" rel="noopener" data-i18n="form.fb.gmail">Gmail-да ашу</a>
+            <button class="link link--btn" id="copyRequest" type="button" data-i18n="form.fb.copy">Мәтінді көшіру</button>
+          </div>
         </form>
       </div>
     </section>

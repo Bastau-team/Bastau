@@ -260,6 +260,12 @@ a { color: inherit; }
 .form__status.is-error { color: var(--coral-text); }
 .form__status.is-ok { color: #1E7B4E; }
 
+.form__fallback { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-size: .9375rem; }
+.form__fallback[hidden] { display: none; }
+.form__fallback p { flex-basis: 100%; color: var(--muted); }
+.form__fallback .link { padding: 10px 0; }
+.link--btn { border: 0; background: none; color: inherit; font: 600 .9375rem/1.6 var(--font-body); cursor: pointer; }
+
 /* ---------- Footer ---------- */
 .footer { background: var(--ink); color: #BDB9CF; border-top: 1px solid #2A2738; }
 .footer__inner { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding-top: 28px; padding-bottom: 28px; font-size: .9375rem; }
@@ -328,12 +334,13 @@ a { color: inherit; }
 }
 
 /* ---------- Жұмыстарымыз ---------- */
-.work { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 32px; align-items: stretch; }
-.project { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.work { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: stretch; }
+.project { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
 .project__shot { background: var(--mist); border-radius: 14px; padding: 14px; border: 1px solid var(--line); }
 .shot__bar { display: flex; gap: 6px; margin-bottom: 12px; }
 .shot__bar span { width: 9px; height: 9px; border-radius: 50%; background: #CFCCDD; }
-.shot__page { background: var(--paper); border-radius: 8px; padding: 22px 20px; display: flex; gap: 18px; align-items: center; min-height: 150px; }
+.shot__page { background: var(--paper); border-radius: 8px; padding: 22px 20px; display: flex; gap: 18px; align-items: center; aspect-ratio: 16 / 10; }
+.shot__img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; }
 .shot__mark { width: 40px; flex: none; }
 .shot__lines { display: grid; gap: 8px; flex: 1; }
 .shot__lines i { display: block; height: 8px; border-radius: 4px; background: var(--ink); }
@@ -354,10 +361,11 @@ a { color: inherit; }
 .project--next .btn { margin-top: 6px; }
 
 @media (max-width: 1020px) {
-  .work { grid-template-columns: 1fr; }
+  .work { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project--next { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
-  .project { grid-template-columns: 1fr; gap: 20px; }
+  .work { grid-template-columns: minmax(0, 1fr); gap: 40px; }
 }
 .nav a { white-space: nowrap; }
 @media (max-width: 1180px) and (min-width: 901px) {
