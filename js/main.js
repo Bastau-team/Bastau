@@ -32,6 +32,8 @@
     burger.setAttribute("aria-label", t("nav.menu"));
     status.textContent = "";
     fallback.hidden = true;
+    waLink.hidden = !WHATSAPP;
+    waLink.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t("contact.waText"))}`;
     tgLinks.forEach((a) => { a.href = `https://t.me/${BOT}?start=${lang}`; });
 
     try { localStorage.setItem("bastau-lang", lang); } catch (e) {}
@@ -59,6 +61,8 @@
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const TO = "bastauteam@gmail.com";
   const BOT = "Bastau_team_bot";
+  const WHATSAPP = ""; // тек сандар, мысалы 77011234567. Бос тұрса, батырма көрінбейді
+  const waLink = document.getElementById("waLink");
   const LEAD_URL = "https://odd-poetry-4260.asilbekkarshiga99.workers.dev/lead"; // коды: bot/worker.js
   const tgLinks = [document.getElementById("tgLink"), document.getElementById("tgFallback")];
   const submitBtn = form.querySelector("button[type=submit]");
@@ -116,15 +120,20 @@
     const select = form.elements.service;
     const service = select.options[select.selectedIndex].textContent;
     const message = form.elements.message.value.trim();
+    const channel = form.elements.channel.value;
 
     if (!name) return setError(form.elements.name, t("form.err.name"));
-    if (!phone && !email) return setError(form.elements.phone, t("form.err.contact"));
-    if (email && !emailRe.test(email)) return setError(form.elements.email, t("form.err.email"));
+    const digits = phone.replace(/\D/g, "").replace(/^8(?=\d{10}$)/, "7");
+    if (!/^[\d\s()+.-]+$/.test(phone) || digits.length < 11 || digits.length > 15) {
+      return setError(form.elements.phone, t("form.err.phone"));
+    }
+    if (!emailRe.test(email)) return setError(form.elements.email, t("form.err.email"));
 
     const body = [
       `${t("form.name")}: ${name}`,
-      `${t("form.phone")}: ${phone || "—"}`,
-      `Email: ${email || "—"}`,
+      `${t("form.phone")}: ${phone}`,
+      `Email: ${email}`,
+      `${t("form.channel")} ${channel}`,
       `${t("form.service")} ${service}`,
       "",
       `${t("form.msg")}:`,
@@ -140,7 +149,13 @@
     submitBtn.disabled = true;
     status.textContent = t("form.sending");
     status.className = "form__status";
-    const sent = await sendLead({ name, phone, email, service, message, website: form.elements.website.value });
+    // Иесі сілтемені басып, клиент таңдаған жерде бірден жаза алады
+    const chat = channel === "WhatsApp" ? `https://wa.me/${digits}` : `https://t.me/+${digits}`;
+    const sent = await sendLead({
+      name, phone, email, service,
+      message: `Жауап беру: ${channel} — ${chat}\n\n${message}`.trim(),
+      website: form.elements.website.value
+    });
     submitBtn.disabled = false;
 
     status.textContent = !sent ? t("form.fail")

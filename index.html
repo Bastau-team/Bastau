@@ -276,7 +276,10 @@
         <div class="contact__intro">
           <h2 class="h2" data-i18n="contact.title">Жобаңызды бастайық</h2>
           <p data-i18n="contact.lead">Формаға не керек екенін қысқаша жазыңыз. Бір күн ішінде хабарласамыз.</p>
-          <a class="btn contact__tg" id="tgLink" href="https://t.me/Bastau_team_bot?start=kk" target="_blank" rel="noopener" data-i18n="contact.tg">Telegram-да жазу</a>
+          <div class="contact__chats">
+            <a class="btn" id="tgLink" href="https://t.me/Bastau_team_bot?start=kk" target="_blank" rel="noopener" data-i18n="contact.tg">Telegram-да жазу</a>
+            <a class="btn btn--light" id="waLink" href="https://wa.me/" target="_blank" rel="noopener" data-i18n="contact.wa" hidden>WhatsApp-та жазу</a>
+          </div>
           <p class="contact__mail">
             <span data-i18n="contact.or">Немесе поштаға тікелей жазыңыз:</span>
             <a href="mailto:bastauteam@gmail.com">bastauteam@gmail.com</a>
@@ -290,14 +293,19 @@
           </div>
           <div class="field-row">
             <div class="field">
-              <label for="f-phone" data-i18n="form.phone">Телефон немесе Telegram</label>
-              <input id="f-phone" name="phone" type="text" autocomplete="tel" placeholder="+7 7__ ___ __ __">
+              <label for="f-phone" data-i18n="form.phone">Телефон</label>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" required>
             </div>
             <div class="field">
               <label for="f-email">Email</label>
-              <input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@mail.kz">
+              <input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@mail.kz" required>
             </div>
           </div>
+          <fieldset class="field choice">
+            <legend data-i18n="form.channel">Қай жерде жауап берейік?</legend>
+            <label><input id="f-ch-tg" type="radio" name="channel" value="Telegram" checked><span>Telegram</span></label>
+            <label><input id="f-ch-wa" type="radio" name="channel" value="WhatsApp"><span>WhatsApp</span></label>
+          </fieldset>
           <div class="field">
             <label for="f-service" data-i18n="form.service">Не керек?</label>
             <select id="f-service" name="service">

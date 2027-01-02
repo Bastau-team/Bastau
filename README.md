@@ -40,7 +40,7 @@ assets/favicon.svg  — браузер белгішесі
 ## Өтінім формасы
 
 Форма өтінімді `bot/worker.js` (Cloudflare Worker) арқылы Telegram-ға жібереді. Жетпей қалса, адамға Telegram, Gmail және «Мәтінді көшіру» жолдары ұсынылады.
-Боттың username-і мен Worker мекенжайы `js/main.js` ішінде: `BOT`, `LEAD_URL`. Токенді мұнда жазбаңыз. Ботты орнату: `bot/README.md`.
+Боттың username-і мен Worker мекенжайы `js/main.js` ішінде: `BOT`, `LEAD_URL`. WhatsApp нөмірі де сонда: `WHATSAPP` (бос тұрса, батырма көрінбейді). Токенді мұнда жазбаңыз. Ботты орнату: `bot/README.md`.
 
 ## Жаңа жұмысты «Жұмыстарымыз» бөліміне қосу
 
