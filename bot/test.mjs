@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 
 const src = await readFile(new URL("./worker.js", import.meta.url), "utf8");
 const worker = (await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"))).default;
@@ -105,4 +106,57 @@ test("сайт формасы", async () => {
   assert.equal(calls.length, 0);
   failFor = "1";
   assert.equal((await form(good)).status, 502);
+});
+
+// D1 орнына кәдімгі SQLite: сұраныс мәтіндері бірдей
+const fakeD1 = () => {
+  const db = new DatabaseSync(":memory:");
+  const wrap = (sql, args = []) => ({
+    bind: (...a) => wrap(sql, a),
+    run: async () => db.prepare(sql).run(...args),
+    first: async () => db.prepare(sql).get(...args) || null
+  });
+  return { prepare: (sql) => wrap(sql) };
+};
+const lead = (id, e, lang = "kk") => {
+  const ask = { kk: "Сайт\n\nЖобаңызды бір хабарламамен қысқаша жазыңыз: не істейсіз, не керек, қашанға керек.",
+    en: "Website\n\nDescribe your project in one message: what you do, what you need and by when." }[lang];
+  return hookEnv(msg(id, { text: "Керек", reply_to_message: botSaid(ask) }, { username: "u" + id }), e);
+};
+const hookEnv = (update, e) => worker.fetch(new Request("https://w.dev/telegram", {
+  method: "POST", headers: { "x-telegram-bot-api-secret-token": "s3cret" }, body: JSON.stringify(update) }), e);
+
+test("нөмірлер: бот пен сайтта ортақ, клиентке де айтылады", async () => {
+  const e = { ...env, DB: fakeD1() };
+  await lead(5, e);
+  assert.match(calls[0].text, /^Жаңа өтінім #0001 · ID 5 · kk\n/);
+  assert.match(calls[1].text, /^Рақмет, #0001 өтініміңіз қабылданды/);
+  const first = calls[0].text; calls = [];
+  const r = await worker.fetch(new Request("https://w.dev/lead", { method: "POST", headers: { origin: "https://bastau-team.github.io" },
+    body: JSON.stringify({ name: "А", phone: "1" }) }), e);
+  assert.equal((await r.json()).number, "#0002");
+  assert.match(calls[0].text, /^Сайттан өтінім #0002\n/);
+  calls = [];
+  await lead(6, e, "en");
+  assert.match(calls[1].text, /^Thank you, we have your request #0003\./);
+  calls = [];
+  await hookEnv(msg(5, { text: "Тағы бір сұрақ" }), e);
+  assert.match(calls[0].text, /^Хабарлама #0001 · ID 5/);
+  calls = [];
+  await hookEnv(msg(1, { text: "жауап", reply_to_message: botSaid(first) }), e);
+  assert.equal(calls[0].chat_id, "5");
+});
+test("бір мезгілде келген өтінімдерге әртүрлі нөмір беріледі", async () => {
+  const e = { ...env, DB: fakeD1() };
+  await Promise.all([11, 12, 13, 14, 15].map((id) => lead(id, e)));
+  const nums = calls.map((c) => c.text.match(/^Жаңа өтінім (#\d+)/)).filter(Boolean).map((m) => m[1]);
+  assert.deepEqual(nums.sort(), ["#0001", "#0002", "#0003", "#0004", "#0005"]);
+});
+test("дерекқор істемесе, өтінім бәрібір жетеді", async () => {
+  await lead(5, { ...env, DB: { prepare() { throw new Error("down"); } } });
+  assert.match(calls[0].text, /^Жаңа өтінім · ID 5/);
+  assert.match(calls[1].text, /^Рақмет, өтініміңіз/);
+  calls = [];
+  await lead(5, env, "en");
+  assert.match(calls[1].text, /^Thank you, we have your request\. /);
 });

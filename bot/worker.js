@@ -3,6 +3,8 @@
 //   BOT_TOKEN       — BotFather берген кілт
 //   WEBHOOK_SECRET  — өзіңіз ойлап тапқан ұзын құпиясөз (латын әріптері, сандар, _ және -)
 //   OWNER_CHAT_ID   — өтінім келетін чаттың ID-і (ботқа /id жазып білесіз)
+// Өтінім нөмірлері (#0001, #0002…) D1 дерекқорында саналады, байланыс атауы — DB.
+// DB қосылмаса да бот істейді, тек нөмірсіз.
 
 const SITE_ORIGIN = "https://bastau-team.github.io";
 const LANGS = ["kk", "ru", "en"];
@@ -13,7 +15,7 @@ const T = {
     hello: "Сәлеметсіз бе! Бұл — Bastau командасының боты. Не керек екенін таңдаңыз:",
     site: "Сайт", bot: "Telegram бот", app: "Қосымша", design: "Дизайн", unknown: "Әлі білмеймін",
     ask: "Жобаңызды бір хабарламамен қысқаша жазыңыз: не істейсіз, не керек, қашанға керек.",
-    done: "Рақмет, өтініміңіз қабылданды. Бір күн ішінде осы чатта жауап береміз.",
+    done: "Рақмет, {n}өтініміңіз қабылданды. Бір күн ішінде осы чатта жауап береміз.",
     got: "Хабарыңыз жетті, осы чатта жауап береміз.",
     phone: "Қаласаңыз, телефон нөміріңізді де қалдырыңыз.",
     share: "Нөмірімді жіберу",
@@ -23,7 +25,7 @@ const T = {
     hello: "Здравствуйте! Это бот команды Bastau. Выберите, что вам нужно:",
     site: "Сайт", bot: "Telegram-бот", app: "Приложение", design: "Дизайн", unknown: "Пока не знаю",
     ask: "Опишите проект одним сообщением: чем занимаетесь, что нужно и к какому сроку.",
-    done: "Спасибо, заявка принята. Ответим в этом чате в течение дня.",
+    done: "Спасибо, заявка {n}принята. Ответим в этом чате в течение дня.",
     got: "Сообщение получено, ответим в этом чате.",
     phone: "Если хотите, оставьте и номер телефона.",
     share: "Отправить мой номер",
@@ -33,7 +35,7 @@ const T = {
     hello: "Hello! This is the Bastau team's bot. Choose what you need:",
     site: "Website", bot: "Telegram bot", app: "App", design: "Design", unknown: "Not sure yet",
     ask: "Describe your project in one message: what you do, what you need and by when.",
-    done: "Thank you, we have your request. We'll reply in this chat within a day.",
+    done: "Thank you, we have your request{n}. We'll reply in this chat within a day.",
     got: "We have your message and will reply in this chat.",
     phone: "You can also leave your phone number if you like.",
     share: "Send my number",
@@ -78,7 +80,8 @@ async function onSetup(url, env) {
     });
     await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Өтінім қалдыру" }] });
     const me = await tg(env, "getMe", {});
-    return new Response(`Дайын: @${me.username} қосылды. Енді ботқа /id деп жазыңыз.`);
+    const db = env.DB ? "Өтінім нөмірлері қосулы." : "Өтінім нөмірлері өшулі: DB дерекқоры қосылмаған.";
+    return new Response(`Дайын: @${me.username} қосылды. ${db} Ботқа /id деп жазсаңыз, чат нөмірін айтады.`);
   } catch (e) {
     return new Response(`Қосылмады. ${e.message}`, { status: 502 });
   }
@@ -113,6 +116,34 @@ async function onButton(q, env) {
   const chat = q.message.chat.id;
   if (kind === "l") await send(env, chat, T[lang].hello, { reply_markup: serviceKeys(lang) });
   if (kind === "s" && SERVICES.includes(service)) await askProject(env, chat, lang, service);
+}
+
+// ---------- Өтінім нөмірі ----------
+const tag = (n) => (n ? `#${String(n).padStart(4, "0")}` : "");
+
+// Жаңа нөмір береді. Клиенттен тек Telegram ID сақталады: кейінгі хабарында сол нөмір көрінуі үшін.
+async function newNumber(env, client) {
+  if (!env.DB) return 0;
+  try {
+    await env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS leads (id INTEGER PRIMARY KEY AUTOINCREMENT, client TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP)"
+    ).run();
+    const row = await env.DB.prepare("INSERT INTO leads (client) VALUES (?) RETURNING id").bind(client).first();
+    return row.id;
+  } catch (e) {
+    console.error(e.message); // нөмір берілмесе де өтінім жоғалмауы керек
+    return 0;
+  }
+}
+
+async function lastNumber(env, client) {
+  if (!env.DB) return 0;
+  try {
+    const row = await env.DB.prepare("SELECT id FROM leads WHERE client = ? ORDER BY id DESC LIMIT 1").bind(client).first();
+    return row ? row.id : 0;
+  } catch (e) {
+    return 0;
+  }
 }
 
 // Иесіне баратын хабардың бірінші жолы. Жауап қайтарғанда клиент осы жолдан табылады.
@@ -167,7 +198,8 @@ async function takeLead(m, lang, service, env) {
   const ownContact = m.contact && m.contact.user_id === u.id;
   const who = [u.first_name, u.last_name].filter(Boolean).join(" ") + (u.username ? ` (@${u.username})` : "");
   const title = service ? "Жаңа өтінім" : ownContact ? "Телефон нөмірі" : "Хабарлама";
-  const lines = [head(title, u.id, lang), `Кімнен: ${who}`];
+  const number = tag(await (service ? newNumber : lastNumber)(env, String(u.id)));
+  const lines = [head(number ? `${title} ${number}` : title, u.id, lang), `Кімнен: ${who}`];
   if (service) lines.push(`Не керек: ${service}`);
   if (ownContact) lines.push(`Телефон: ${m.contact.phone_number}`);
   if (m.text) lines.push("", m.text);
@@ -182,7 +214,8 @@ async function takeLead(m, lang, service, env) {
     return send(env, chat, t.fail);
   }
 
-  await send(env, chat, service ? t.done : t.got, { reply_markup: { remove_keyboard: true } });
+  const n = !number ? "" : lang === "en" ? ` ${number}` : `${number} `;
+  await send(env, chat, service ? t.done.replace("{n}", n) : t.got, { reply_markup: { remove_keyboard: true } });
   if (service && !u.username) {
     await send(env, chat, t.phone, {
       reply_markup: { keyboard: [[{ text: t.share, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
@@ -221,9 +254,11 @@ async function onSiteForm(request, env) {
   const name = f(d.name, 100), phone = f(d.phone, 100), email = f(d.email, 200);
   if (!name || (!phone && !email)) return reply(400, { ok: false });
 
+  const number = tag(await newNumber(env, "site"));
   try {
     await send(env, env.OWNER_CHAT_ID, [
-      "Сайттан өтінім (ботта емес, төмендегі байланысқа жауап беріңіз)",
+      `Сайттан өтінім ${number}`.trim(),
+      "Бұл адам ботта жоқ, төмендегі байланысына жазыңыз.",
       `Аты: ${name}`,
       `Телефон / Telegram: ${phone || "—"}`,
       `Email: ${email || "—"}`,
@@ -231,7 +266,7 @@ async function onSiteForm(request, env) {
       "",
       f(d.message, 3000) || "—"
     ].join("\n"));
-    return reply(200, { ok: true });
+    return reply(200, { ok: true, number });
   } catch (e) {
     console.error(e.message);
     return reply(502, { ok: false });

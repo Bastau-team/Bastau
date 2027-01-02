@@ -89,9 +89,10 @@
         body: JSON.stringify(lead),
         signal: stop.signal
       });
-      return res.ok;
+      if (!res.ok) return null;
+      return await res.json().catch(() => ({}));
     } catch (e) {
-      return false;
+      return null;
     } finally {
       clearTimeout(timer);
     }
@@ -142,9 +143,10 @@
     const sent = await sendLead({ name, phone, email, service, message, website: form.elements.website.value });
     submitBtn.disabled = false;
 
-    status.textContent = t(sent ? "form.ok" : "form.fail");
+    status.textContent = !sent ? t("form.fail")
+      : sent.number ? `${t("form.ok")} ${t("form.number")} ${sent.number}` : t("form.ok");
     status.className = `form__status ${sent ? "is-ok" : "is-error"}`;
-    fallback.hidden = sent;
+    fallback.hidden = Boolean(sent);
     if (sent) form.reset();
   });
 
