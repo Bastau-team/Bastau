@@ -2,7 +2,7 @@
 window.BASTAU_I18N = {
   kk: {
     "meta.title": "Bastau — сайттар, Telegram боттар, қосымшалар",
-    "meta.desc": "Bastau — екі адамнан тұратын команда. Бизнеске және жеке жобаларға сайттар, Telegram боттар, қосымшалар мен дизайн жасаймыз.",
+    "meta.desc": "Bastau — шағын команда. Бизнеске және жеке жобаларға сайттар, Telegram боттар, қосымшалар мен дизайн жасаймыз.",
     "skip": "Негізгі мазмұнға өту",
     "nav.services": "Қызметтер",
     "nav.work": "Жұмыстар",
@@ -26,7 +26,7 @@ window.BASTAU_I18N = {
     "nav.menu": "Мәзір",
 
     "hero.title": "Сайт, бот немесе қосымша керек пе? Біз жасап береміз.",
-    "hero.lead": "Bastau — екі адамнан тұратын шағын команда. Бизнеске және жеке жобаларға сайттар, Telegram боттар, қосымшалар мен дизайн жасаймыз: идеядан бастап іске қосылғанға дейін.",
+    "hero.lead": "Bastau — шағын команда. Бизнеске және жеке жобаларға сайттар, Telegram боттар, қосымшалар мен дизайн жасаймыз: идеядан бастап іске қосылғанға дейін.",
     "hero.cta": "Өтінім қалдыру",
     "hero.more": "Не істейтінімізді көру",
     "hero.p1": "Телефонда да, компьютерде де дұрыс жұмыс істейді",
@@ -78,10 +78,9 @@ window.BASTAU_I18N = {
     "a6": "Иә. Іске қосқаннан кейін де сұрақтарыңызға жауап береміз, қажет болса өзгерістер енгіземіз.",
 
     "team.title": "Біз туралы",
-    "team.lead": "Bastau-да екі адам жұмыс істейді. Логотиптегі екі жарты шеңбер — біз екеуміз. Сіз жобаны жасайтын адамдармен тікелей сөйлесесіз.",
+    "team.lead": "Сіз жобаңызды жасайтын адаммен тікелей сөйлесесіз: арада менеджер де, делдал да жоқ.",
     "team.m1": "Қаршыға Асылбекұлы",
-    "team.m2": "Нұрхан Есенгелді",
-    "team.role": "Бірлескен негізін қалаушы",
+    "team.role": "Негізін қалаушы",
 
     "contact.title": "Жобаңызды бастайық",
     "contact.lead": "Формаға не керек екенін қысқаша жазыңыз. Бір күн ішінде хабарласамыз.",
@@ -118,7 +117,7 @@ window.BASTAU_I18N = {
 
   ru: {
     "meta.title": "Bastau — сайты, Telegram-боты, приложения",
-    "meta.desc": "Bastau — команда из двух человек. Делаем сайты, Telegram-ботов, приложения и дизайн для бизнеса и личных проектов.",
+    "meta.desc": "Bastau — небольшая команда. Делаем сайты, Telegram-ботов, приложения и дизайн для бизнеса и личных проектов.",
     "skip": "Перейти к содержимому",
     "nav.services": "Услуги",
     "nav.work": "Работы",
@@ -142,7 +141,7 @@ window.BASTAU_I18N = {
     "nav.menu": "Меню",
 
     "hero.title": "Нужен сайт, бот или приложение? Мы сделаем.",
-    "hero.lead": "Bastau — небольшая команда из двух человек. Делаем сайты, Telegram-ботов, приложения и дизайн для бизнеса и личных проектов: от идеи до запуска.",
+    "hero.lead": "Bastau — небольшая команда. Делаем сайты, Telegram-ботов, приложения и дизайн для бизнеса и личных проектов: от идеи до запуска.",
     "hero.cta": "Оставить заявку",
     "hero.more": "Посмотреть, что мы делаем",
     "hero.p1": "Работает и на телефоне, и на компьютере",
@@ -194,10 +193,9 @@ window.BASTAU_I18N = {
     "a6": "Да. После запуска отвечаем на вопросы и вносим изменения, если нужно.",
 
     "team.title": "О нас",
-    "team.lead": "В Bastau работают два человека. Две половинки круга в логотипе — это мы. Вы общаетесь напрямую с теми, кто делает ваш проект.",
+    "team.lead": "Вы общаетесь напрямую с тем, кто делает ваш проект: без менеджеров и посредников.",
     "team.m1": "Каршыга Асылбекулы",
-    "team.m2": "Нурхан Есенгельди",
-    "team.role": "Сооснователь",
+    "team.role": "Основатель",
 
     "contact.title": "Давайте начнём ваш проект",
     "contact.lead": "Коротко напишите в форме, что вам нужно. Свяжемся в течение дня.",
@@ -234,7 +232,7 @@ window.BASTAU_I18N = {
 
   en: {
     "meta.title": "Bastau — websites, Telegram bots, apps",
-    "meta.desc": "Bastau is a team of two. We make websites, Telegram bots, apps and design for businesses and personal projects.",
+    "meta.desc": "Bastau is a small team. We make websites, Telegram bots, apps and design for businesses and personal projects.",
     "skip": "Skip to content",
     "nav.services": "Services",
     "nav.work": "Work",
@@ -258,7 +256,7 @@ window.BASTAU_I18N = {
     "nav.menu": "Menu",
 
     "hero.title": "Need a website, a bot or an app? We'll build it.",
-    "hero.lead": "Bastau is a small team of two. We make websites, Telegram bots, apps and design for businesses and personal projects — from the first idea to launch.",
+    "hero.lead": "Bastau is a small team. We make websites, Telegram bots, apps and design for businesses and personal projects — from the first idea to launch.",
     "hero.cta": "Send a request",
     "hero.more": "See what we do",
     "hero.p1": "Works on phones and computers",
@@ -310,10 +308,9 @@ window.BASTAU_I18N = {
     "a6": "Yes. After launch we answer your questions and make changes when needed.",
 
     "team.title": "About us",
-    "team.lead": "Bastau is two people. The two half-circles in the logo are us. You talk directly to the people building your project.",
+    "team.lead": "You talk directly to the person building your project, with no managers or middlemen in between.",
     "team.m1": "Karshyga Asylbekuly",
-    "team.m2": "Nurkhan Yessengeldi",
-    "team.role": "Co-founder",
+    "team.role": "Founder",
 
     "contact.title": "Let's start your project",
     "contact.lead": "Tell us briefly what you need. We'll get back to you within a day.",
