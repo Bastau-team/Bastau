@@ -61,7 +61,7 @@
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const TO = "bastauteam@gmail.com";
   const BOT = "Bastau_team_bot";
-  const WHATSAPP = ""; // тек сандар, мысалы 77011234567. Бос тұрса, батырма көрінбейді
+  const WHATSAPP = "77075527125"; // тек сандар. Бос тұрса, батырма көрінбейді
   const waLink = document.getElementById("waLink");
   const LEAD_URL = "https://odd-poetry-4260.asilbekkarshiga99.workers.dev/lead"; // коды: bot/worker.js
   const tgLinks = [document.getElementById("tgLink"), document.getElementById("tgFallback")];
