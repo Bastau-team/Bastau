@@ -4,7 +4,8 @@
 //   WEBHOOK_SECRET  — өзіңіз ойлап тапқан ұзын құпиясөз (латын әріптері, сандар, _ және -)
 //   OWNER_CHAT_ID   — өтінім келетін чаттың ID-і (ботқа /id жазып білесіз)
 // Өтінім нөмірлері (#0001, #0002…) D1 дерекқорында саналады, байланыс атауы — DB.
-// DB қосылмаса да бот істейді, тек нөмірсіз.
+// Сол DB арқылы бот атын, телефонын, поштасын рет-ретімен сұрайды.
+// DB қосылмаса да бот істейді: бір хабарлама қабылдайды, нөмір бермейді.
 
 const SITE_ORIGIN = "https://bastau-team.github.io";
 const LANGS = ["kk", "ru", "en"];
@@ -15,6 +16,13 @@ const T = {
     hello: "Сәлеметсіз бе! Бұл — Bastau командасының боты. Не керек екенін таңдаңыз:",
     site: "Сайт", bot: "Telegram бот", app: "Қосымша", design: "Дизайн", unknown: "Әлі білмеймін",
     ask: "Жобаңызды бір хабарламамен қысқаша жазыңыз: не істейсіз, не керек, қашанға керек.",
+    askName: "Атыңыз кім?",
+    askPhone: "Телефон нөміріңізді жазыңыз немесе төмендегі батырманы басыңыз.",
+    askEmail: "Gmail поштаңызды жазыңыз (басқа email де болады).",
+    badProject: "Жобаңызды сөзбен жазыңыз, кемінде бірнеше сөз.",
+    badName: "Атыңызды жазыңыз.",
+    badPhone: "Нөмір дұрыс емес сияқты. Мысалы: +7 701 123 45 67",
+    badEmail: "Email дұрыс емес сияқты. Мысалы: name@gmail.com",
     done: "Рақмет, {n}өтініміңіз қабылданды. Бір күн ішінде осы чатта жауап береміз.",
     got: "Хабарыңыз жетті, осы чатта жауап береміз.",
     phone: "Қаласаңыз, телефон нөміріңізді де қалдырыңыз.",
@@ -25,6 +33,13 @@ const T = {
     hello: "Здравствуйте! Это бот команды Bastau. Выберите, что вам нужно:",
     site: "Сайт", bot: "Telegram-бот", app: "Приложение", design: "Дизайн", unknown: "Пока не знаю",
     ask: "Опишите проект одним сообщением: чем занимаетесь, что нужно и к какому сроку.",
+    askName: "Как вас зовут?",
+    askPhone: "Напишите номер телефона или нажмите кнопку ниже.",
+    askEmail: "Напишите ваш Gmail (подойдёт и другой email).",
+    badProject: "Опишите проект словами, хотя бы в нескольких словах.",
+    badName: "Напишите, пожалуйста, ваше имя.",
+    badPhone: "Похоже, номер неверный. Например: +7 701 123 45 67",
+    badEmail: "Похоже, email неверный. Например: name@gmail.com",
     done: "Спасибо, заявка {n}принята. Ответим в этом чате в течение дня.",
     got: "Сообщение получено, ответим в этом чате.",
     phone: "Если хотите, оставьте и номер телефона.",
@@ -35,6 +50,13 @@ const T = {
     hello: "Hello! This is the Bastau team's bot. Choose what you need:",
     site: "Website", bot: "Telegram bot", app: "App", design: "Design", unknown: "Not sure yet",
     ask: "Describe your project in one message: what you do, what you need and by when.",
+    askName: "What is your name?",
+    askPhone: "Type your phone number or tap the button below.",
+    askEmail: "Type your Gmail address (another email is fine too).",
+    badProject: "Please describe the project in a few words.",
+    badName: "Please type your name.",
+    badPhone: "That number looks wrong. Example: +7 701 123 45 67",
+    badEmail: "That email looks wrong. Example: name@gmail.com",
     done: "Thank you, we have your request{n}. We'll reply in this chat within a day.",
     got: "We have your message and will reply in this chat.",
     phone: "You can also leave your phone number if you like.",
@@ -80,7 +102,7 @@ async function onSetup(url, env) {
     });
     await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Өтінім қалдыру" }] });
     const me = await tg(env, "getMe", {});
-    const db = env.DB ? "Өтінім нөмірлері қосулы." : "Өтінім нөмірлері өшулі: DB дерекқоры қосылмаған.";
+    const db = env.DB ? "Дерекқор қосулы: нөмір беріледі, аты, телефоны, поштасы сұралады." : "DB дерекқоры қосылмаған: нөмір берілмейді, аты мен поштасы сұралмайды.";
     return new Response(`Дайын: @${me.username} қосылды. ${db} Ботқа /id деп жазсаңыз, чат нөмірін айтады.`);
   } catch (e) {
     return new Response(`Қосылмады. ${e.message}`, { status: 502 });
@@ -106,8 +128,102 @@ const serviceKeys = (lang) => ({
   inline_keyboard: SERVICES.map((s) => [{ text: T[lang][s], callback_data: `s:${lang}:${s}` }])
 });
 
-const askProject = (env, chat, lang, service) =>
-  send(env, chat, `${T[lang][service]}\n\n${T[lang].ask}`, { reply_markup: { force_reply: true } });
+async function askProject(env, chat, user, lang, service) {
+  const saved = await saveSession(env, user, { step: "project", lang, service });
+  const reply_markup = saved ? { remove_keyboard: true } : { force_reply: true };
+  await send(env, chat, `${T[lang][service]}\n\n${T[lang].ask}`, { reply_markup });
+}
+
+// ---------- Сұхбат: жоба → аты → телефоны → поштасы ----------
+// Жауаптар DB-де тек сұхбат біткенше тұрады. Аяқталмағаны бір тәуліктен кейін өшіріледі.
+const DAY = 24 * 60 * 60 * 1000;
+
+async function saveSession(env, user, data) {
+  if (!env.DB) return false;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS sessions (client TEXT PRIMARY KEY, data TEXT, updated INTEGER)").run();
+    await env.DB.prepare("DELETE FROM sessions WHERE updated < ?").bind(Date.now() - DAY).run();
+    await env.DB.prepare("INSERT OR REPLACE INTO sessions (client, data, updated) VALUES (?, ?, ?)")
+      .bind(String(user), JSON.stringify(data), Date.now()).run();
+    return true;
+  } catch (e) {
+    console.error(e.message);
+    return false;
+  }
+}
+
+async function getSession(env, user) {
+  if (!env.DB) return null;
+  try {
+    const row = await env.DB.prepare("SELECT data FROM sessions WHERE client = ? AND updated >= ?")
+      .bind(String(user), Date.now() - DAY).first();
+    return row ? JSON.parse(row.data) : null;
+  } catch (e) {
+    return null; // кесте әлі жасалмаған
+  }
+}
+
+async function endSession(env, user) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare("DELETE FROM sessions WHERE client = ?").bind(String(user)).run();
+  } catch (e) { /* кесте әлі жасалмаған */ }
+}
+
+const isPhone = (s) => /^[\d\s()+.-]+$/.test(s) && s.replace(/\D/g, "").length >= 10 && s.replace(/\D/g, "").length <= 15;
+const isEmail = (s) => s.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+async function onStep(m, s, env) {
+  const chat = m.chat.id;
+  const t = T[s.lang];
+  const ownContact = m.contact && m.contact.user_id === m.from.id;
+  const phoneKeys = { keyboard: [[{ text: t.share, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true };
+  const text = (m.text || "").trim();
+
+  // Сурет, файл немесе дауыс жіберсе, жоғалтпай иесіне береміз де, сұрақты қайталаймыз
+  if (!text && !ownContact) await takeLead(m, s.lang, "", env, true);
+
+  if (s.step === "project") {
+    if (text.length < 3) return send(env, chat, t.badProject);
+    await saveSession(env, m.from.id, { ...s, step: "name", project: text.slice(0, 3000) });
+    return send(env, chat, t.askName);
+  }
+  if (s.step === "name") {
+    if (!/\p{L}/u.test(text) || text.length > 100) return send(env, chat, t.badName);
+    await saveSession(env, m.from.id, { ...s, step: "phone", name: text.replace(/\s+/g, " ") });
+    return send(env, chat, t.askPhone, { reply_markup: phoneKeys });
+  }
+  if (s.step === "phone") {
+    const phone = ownContact ? m.contact.phone_number : text;
+    if (!isPhone(phone)) return send(env, chat, t.badPhone, { reply_markup: phoneKeys });
+    await saveSession(env, m.from.id, { ...s, step: "email", phone });
+    return send(env, chat, t.askEmail, { reply_markup: { remove_keyboard: true } });
+  }
+  if (!isEmail(text)) return send(env, chat, t.badEmail);
+
+  const number = tag(await newNumber(env, String(m.from.id)));
+  try {
+    await send(env, env.OWNER_CHAT_ID, [
+      head(number ? `Жаңа өтінім ${number}` : "Жаңа өтінім", m.from.id, s.lang),
+      `Аты: ${s.name}`,
+      `Телефон: ${s.phone}`,
+      `Email: ${text}`,
+      `Telegram: ${telegramName(m.from)}`,
+      `Не керек: ${T.kk[s.service]}`,
+      "",
+      s.project
+    ].join("\n"));
+  } catch (e) {
+    console.error(e.message);
+    return send(env, chat, t.fail);
+  }
+  await endSession(env, m.from.id);
+  return send(env, chat, doneText(s.lang, number), { reply_markup: { remove_keyboard: true } });
+}
+
+const telegramName = (u) => [u.first_name, u.last_name].filter(Boolean).join(" ") + (u.username ? ` (@${u.username})` : "");
+const doneText = (lang, number) =>
+  T[lang].done.replace("{n}", !number ? "" : lang === "en" ? ` ${number}` : `${number} `);
 
 async function onButton(q, env) {
   await tg(env, "answerCallbackQuery", { callback_query_id: q.id });
@@ -115,7 +231,7 @@ async function onButton(q, env) {
   if (!LANGS.includes(lang) || !q.message) return;
   const chat = q.message.chat.id;
   if (kind === "l") await send(env, chat, T[lang].hello, { reply_markup: serviceKeys(lang) });
-  if (kind === "s" && SERVICES.includes(service)) await askProject(env, chat, lang, service);
+  if (kind === "s" && SERVICES.includes(service)) await askProject(env, chat, q.from.id, lang, service);
 }
 
 // ---------- Өтінім нөмірі ----------
@@ -167,6 +283,7 @@ async function onMessage(m, env) {
 
   const start = text.match(/^\/start(?:\s+(\S+))?$/);
   if (start) {
+    await endSession(env, m.from.id); // /start сұхбатты басынан бастайды
     const [lang, service] = (start[1] || "").split("_");
     if (!LANGS.includes(lang)) {
       return send(env, chat, "Тілді таңдаңыз / Выберите язык / Choose a language", {
@@ -177,11 +294,14 @@ async function onMessage(m, env) {
         ]] }
       });
     }
-    if (SERVICES.includes(service)) return askProject(env, chat, lang, service);
+    if (SERVICES.includes(service)) return askProject(env, chat, m.from.id, lang, service);
     return send(env, chat, T[lang].hello, { reply_markup: serviceKeys(lang) });
   }
 
-  // «Жобаңызды жазыңыз» дегенге жауап па? Тілі мен қызметі сол хабардан белгілі.
+  const session = await getSession(env, m.from.id);
+  if (session) return onStep(m, session, env);
+
+  // DB жоқ кезде: «Жобаңызды жазыңыз» дегенге жауап па? Тілі мен қызметі сол хабардан белгілі.
   const asked = fromBot && LANGS.find((l) => (quoted.text || "").endsWith(T[l].ask));
   if (isOwner && !asked) {
     return send(env, chat, "Клиентке жауап беру үшін оның өтінімін ұстап тұрып, «Жауап беру» (Reply) басыңыз.");
@@ -191,15 +311,14 @@ async function onMessage(m, env) {
   await takeLead(m, lang, asked ? quoted.text.split("\n")[0] : "", env);
 }
 
-async function takeLead(m, lang, service, env) {
+async function takeLead(m, lang, service, env, quiet = false) {
   const chat = m.chat.id;
   const t = T[lang];
   const u = m.from;
   const ownContact = m.contact && m.contact.user_id === u.id;
-  const who = [u.first_name, u.last_name].filter(Boolean).join(" ") + (u.username ? ` (@${u.username})` : "");
   const title = service ? "Жаңа өтінім" : ownContact ? "Телефон нөмірі" : "Хабарлама";
   const number = tag(await (service ? newNumber : lastNumber)(env, String(u.id)));
-  const lines = [head(number ? `${title} ${number}` : title, u.id, lang), `Кімнен: ${who}`];
+  const lines = [head(number ? `${title} ${number}` : title, u.id, lang), `Кімнен: ${telegramName(u)}`];
   if (service) lines.push(`Не керек: ${service}`);
   if (ownContact) lines.push(`Телефон: ${m.contact.phone_number}`);
   if (m.text) lines.push("", m.text);
@@ -214,8 +333,8 @@ async function takeLead(m, lang, service, env) {
     return send(env, chat, t.fail);
   }
 
-  const n = !number ? "" : lang === "en" ? ` ${number}` : `${number} `;
-  await send(env, chat, service ? t.done.replace("{n}", n) : t.got, { reply_markup: { remove_keyboard: true } });
+  if (quiet) return;
+  await send(env, chat, service ? doneText(lang, number) : t.got, { reply_markup: { remove_keyboard: true } });
   if (service && !u.username) {
     await send(env, chat, t.phone, {
       reply_markup: { keyboard: [[{ text: t.share, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
