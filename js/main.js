@@ -32,6 +32,7 @@
     burger.setAttribute("aria-label", t("nav.menu"));
     status.textContent = "";
     fallback.hidden = true;
+    tgLinks.forEach((a) => { a.href = `https://t.me/${BOT}?start=${lang}`; });
 
     try { localStorage.setItem("bastau-lang", lang); } catch (e) {}
   }
@@ -57,8 +58,12 @@
   const status = document.getElementById("formStatus");
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const TO = "bastauteam@gmail.com";
+  const BOT = "Bastau_team_bot";
+  const LEAD_URL = "https://odd-poetry-4260.asilbekkarshiga99.workers.dev/lead"; // коды: bot/worker.js
+  const tgLinks = [document.getElementById("tgLink"), document.getElementById("tgFallback")];
+  const submitBtn = form.querySelector("button[type=submit]");
 
-  // Пошта бағдарламасы жоқ адамға: Gmail сілтемесі және мәтінді көшіру
+  // Өтінім Telegram-ға жетпесе ғана көрінеді: бот, Gmail немесе мәтінді көшіру
   const fallback = document.getElementById("formFallback");
   const gmailLink = document.getElementById("gmailLink");
   let requestText = "";
@@ -74,6 +79,24 @@
     }
   });
 
+  async function sendLead(lead) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 10000);
+    try {
+      const res = await fetch(LEAD_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(lead),
+        signal: stop.signal
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   function setError(input, msg) {
     input.setAttribute("aria-invalid", "true");
     status.textContent = msg;
@@ -81,7 +104,7 @@
     input.focus();
   }
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
     fallback.hidden = true;
@@ -112,12 +135,17 @@
 
     requestText = body;
     gmailLink.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${TO}&su=${subject}&body=${encodedBody}`;
-    fallback.hidden = false;
 
-    window.location.href = `mailto:${TO}?subject=${subject}&body=${encodedBody}`;
+    submitBtn.disabled = true;
+    status.textContent = t("form.sending");
+    status.className = "form__status";
+    const sent = await sendLead({ name, phone, email, service, message, website: form.elements.website.value });
+    submitBtn.disabled = false;
 
-    status.textContent = t("form.ok");
-    status.className = "form__status is-ok";
+    status.textContent = t(sent ? "form.ok" : "form.fail");
+    status.className = `form__status ${sent ? "is-ok" : "is-error"}`;
+    fallback.hidden = sent;
+    if (sent) form.reset();
   });
 
   // ---------- Іске қосу ----------

@@ -260,6 +260,9 @@ a { color: inherit; }
 .form__status.is-error { color: var(--coral-text); }
 .form__status.is-ok { color: #1E7B4E; }
 
+.contact__intro .contact__tg { margin-top: 28px; }
+.btn:disabled { opacity: .6; cursor: default; }
+.form__trap { position: absolute; left: -9999px; }
 .form__fallback { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-size: .9375rem; }
 .form__fallback[hidden] { display: none; }
 .form__fallback p { flex-basis: 100%; color: var(--muted); }

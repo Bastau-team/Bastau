@@ -276,6 +276,7 @@
         <div class="contact__intro">
           <h2 class="h2" data-i18n="contact.title">Жобаңызды бастайық</h2>
           <p data-i18n="contact.lead">Формаға не керек екенін қысқаша жазыңыз. Бір күн ішінде хабарласамыз.</p>
+          <a class="btn contact__tg" id="tgLink" href="https://t.me/Bastau_team_bot?start=kk" target="_blank" rel="noopener" data-i18n="contact.tg">Telegram-да жазу</a>
           <p class="contact__mail">
             <span data-i18n="contact.or">Немесе поштаға тікелей жазыңыз:</span>
             <a href="mailto:bastauteam@gmail.com">bastauteam@gmail.com</a>
@@ -311,11 +312,16 @@
             <label for="f-msg" data-i18n="form.msg">Жоба туралы қысқаша</label>
             <textarea id="f-msg" name="message" rows="4"></textarea>
           </div>
+          <div class="form__trap" aria-hidden="true">
+            <label for="f-website">Website</label>
+            <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
           <button class="btn btn--coral" type="submit" data-i18n="form.submit">Өтінім жіберу</button>
-          <p class="form__note" data-i18n="form.note">Батырманы басқанда пошта бағдарламаңыз дайын хатпен ашылады.</p>
+          <p class="form__note" data-i18n="form.note">Өтінім бізге Telegram арқылы бірден жетеді.</p>
           <p class="form__status" id="formStatus" role="status" aria-live="polite"></p>
           <div class="form__fallback" id="formFallback" hidden>
-            <p data-i18n="form.fb.lead">Пошта ашылмады ма? Өтініміңіз дайын тұр:</p>
+            <p data-i18n="form.fb.lead">Өтінімді мына жолдардың бірімен жіберіңіз:</p>
+            <a class="link" id="tgFallback" href="https://t.me/Bastau_team_bot?start=kk" target="_blank" rel="noopener" data-i18n="contact.tg">Telegram-да жазу</a>
             <a class="link" id="gmailLink" href="https://mail.google.com/" target="_blank" rel="noopener" data-i18n="form.fb.gmail">Gmail-да ашу</a>
             <button class="link link--btn" id="copyRequest" type="button" data-i18n="form.fb.copy">Мәтінді көшіру</button>
           </div>
