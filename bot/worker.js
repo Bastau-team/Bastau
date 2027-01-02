@@ -1,0 +1,239 @@
+// Bastau — өтінім қабылдайтын Telegram бот (Cloudflare Worker).
+// Құпия мәндер осы файлда ЕМЕС, Cloudflare баптауында тұрады:
+//   BOT_TOKEN       — BotFather берген кілт
+//   WEBHOOK_SECRET  — өзіңіз ойлап тапқан ұзын құпиясөз (латын әріптері, сандар, _ және -)
+//   OWNER_CHAT_ID   — өтінім келетін чаттың ID-і (ботқа /id жазып білесіз)
+
+const SITE_ORIGIN = "https://bastau-team.github.io";
+const LANGS = ["kk", "ru", "en"];
+const SERVICES = ["site", "bot", "app", "design", "unknown"];
+
+const T = {
+  kk: {
+    hello: "Сәлеметсіз бе! Бұл — Bastau командасының боты. Не керек екенін таңдаңыз:",
+    site: "Сайт", bot: "Telegram бот", app: "Қосымша", design: "Дизайн", unknown: "Әлі білмеймін",
+    ask: "Жобаңызды бір хабарламамен қысқаша жазыңыз: не істейсіз, не керек, қашанға керек.",
+    done: "Рақмет, өтініміңіз қабылданды. Бір күн ішінде осы чатта жауап береміз.",
+    got: "Хабарыңыз жетті, осы чатта жауап береміз.",
+    phone: "Қаласаңыз, телефон нөміріңізді де қалдырыңыз.",
+    share: "Нөмірімді жіберу",
+    fail: "Кешіріңіз, хабар жетпей қалды. Бізге поштамен жазыңыз: bastauteam@gmail.com"
+  },
+  ru: {
+    hello: "Здравствуйте! Это бот команды Bastau. Выберите, что вам нужно:",
+    site: "Сайт", bot: "Telegram-бот", app: "Приложение", design: "Дизайн", unknown: "Пока не знаю",
+    ask: "Опишите проект одним сообщением: чем занимаетесь, что нужно и к какому сроку.",
+    done: "Спасибо, заявка принята. Ответим в этом чате в течение дня.",
+    got: "Сообщение получено, ответим в этом чате.",
+    phone: "Если хотите, оставьте и номер телефона.",
+    share: "Отправить мой номер",
+    fail: "Извините, сообщение не дошло. Напишите нам на почту: bastauteam@gmail.com"
+  },
+  en: {
+    hello: "Hello! This is the Bastau team's bot. Choose what you need:",
+    site: "Website", bot: "Telegram bot", app: "App", design: "Design", unknown: "Not sure yet",
+    ask: "Describe your project in one message: what you do, what you need and by when.",
+    done: "Thank you, we have your request. We'll reply in this chat within a day.",
+    got: "We have your message and will reply in this chat.",
+    phone: "You can also leave your phone number if you like.",
+    share: "Send my number",
+    fail: "Sorry, your message didn't get through. Please email us: bastauteam@gmail.com"
+  }
+};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/telegram" && request.method === "POST") return onTelegram(request, env);
+    if (url.pathname === "/lead") return onSiteForm(request, env);
+    if (url.pathname === "/setup") return onSetup(url, env);
+    return new Response("Bastau bot");
+  }
+};
+
+async function tg(env, method, params) {
+  const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(params)
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(`${method}: ${data.description}`);
+  return data.result;
+}
+
+const send = (env, chat_id, text, extra = {}) =>
+  tg(env, "sendMessage", { chat_id, text: text.slice(0, 4096), link_preview_options: { is_disabled: true }, ...extra });
+
+// ---------- Бір рет ашылады: ботты осы мекенжайға қосады ----------
+async function onSetup(url, env) {
+  if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) {
+    return new Response("Кілт дұрыс емес", { status: 403 });
+  }
+  try {
+    await tg(env, "setWebhook", {
+      url: `${url.origin}/telegram`,
+      secret_token: env.WEBHOOK_SECRET,
+      allowed_updates: ["message", "callback_query"]
+    });
+    await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Өтінім қалдыру" }] });
+    const me = await tg(env, "getMe", {});
+    return new Response(`Дайын: @${me.username} қосылды. Енді ботқа /id деп жазыңыз.`);
+  } catch (e) {
+    return new Response(`Қосылмады. ${e.message}`, { status: 502 });
+  }
+}
+
+// ---------- Telegram-нан келген хабарлар ----------
+async function onTelegram(request, env) {
+  if (!env.WEBHOOK_SECRET || request.headers.get("x-telegram-bot-api-secret-token") !== env.WEBHOOK_SECRET) {
+    return new Response("forbidden", { status: 403 });
+  }
+  const update = await request.json();
+  try {
+    if (update.callback_query) await onButton(update.callback_query, env);
+    else if (update.message) await onMessage(update.message, env);
+  } catch (e) {
+    console.error(e.message);
+  }
+  return new Response("ok"); // әйтпесе Telegram сол хабарды қайта-қайта жібереді
+}
+
+const serviceKeys = (lang) => ({
+  inline_keyboard: SERVICES.map((s) => [{ text: T[lang][s], callback_data: `s:${lang}:${s}` }])
+});
+
+const askProject = (env, chat, lang, service) =>
+  send(env, chat, `${T[lang][service]}\n\n${T[lang].ask}`, { reply_markup: { force_reply: true } });
+
+async function onButton(q, env) {
+  await tg(env, "answerCallbackQuery", { callback_query_id: q.id });
+  const [kind, lang, service] = (q.data || "").split(":");
+  if (!LANGS.includes(lang) || !q.message) return;
+  const chat = q.message.chat.id;
+  if (kind === "l") await send(env, chat, T[lang].hello, { reply_markup: serviceKeys(lang) });
+  if (kind === "s" && SERVICES.includes(service)) await askProject(env, chat, lang, service);
+}
+
+// Иесіне баратын хабардың бірінші жолы. Жауап қайтарғанда клиент осы жолдан табылады.
+const head = (title, id, lang) => `${title} · ID ${id} · ${lang}`;
+const HEAD_RE = /^[^\n]* · ID (\d+) · (kk|ru|en)(\n|$)/;
+
+async function onMessage(m, env) {
+  const text = m.text || "";
+  const chat = m.chat.id;
+  const isOwner = env.OWNER_CHAT_ID && String(chat) === String(env.OWNER_CHAT_ID).trim();
+
+  if (/^\/id(@\w+)?$/.test(text)) return send(env, chat, `Осы чаттың ID-і: ${chat}`);
+
+  const quoted = m.reply_to_message;
+  const fromBot = quoted && quoted.from && quoted.from.is_bot;
+  if (isOwner && fromBot) {
+    const found = (quoted.text || "").match(HEAD_RE);
+    if (found) return answerClient(m, found[1], env);
+  }
+  if (m.chat.type !== "private") return;
+
+  const start = text.match(/^\/start(?:\s+(\S+))?$/);
+  if (start) {
+    const [lang, service] = (start[1] || "").split("_");
+    if (!LANGS.includes(lang)) {
+      return send(env, chat, "Тілді таңдаңыз / Выберите язык / Choose a language", {
+        reply_markup: { inline_keyboard: [[
+          { text: "Қазақша", callback_data: "l:kk" },
+          { text: "Русский", callback_data: "l:ru" },
+          { text: "English", callback_data: "l:en" }
+        ]] }
+      });
+    }
+    if (SERVICES.includes(service)) return askProject(env, chat, lang, service);
+    return send(env, chat, T[lang].hello, { reply_markup: serviceKeys(lang) });
+  }
+
+  // «Жобаңызды жазыңыз» дегенге жауап па? Тілі мен қызметі сол хабардан белгілі.
+  const asked = fromBot && LANGS.find((l) => (quoted.text || "").endsWith(T[l].ask));
+  if (isOwner && !asked) {
+    return send(env, chat, "Клиентке жауап беру үшін оның өтінімін ұстап тұрып, «Жауап беру» (Reply) басыңыз.");
+  }
+  const code = (m.from.language_code || "").slice(0, 2);
+  const lang = asked || (LANGS.includes(code) ? code : "kk");
+  await takeLead(m, lang, asked ? quoted.text.split("\n")[0] : "", env);
+}
+
+async function takeLead(m, lang, service, env) {
+  const chat = m.chat.id;
+  const t = T[lang];
+  const u = m.from;
+  const ownContact = m.contact && m.contact.user_id === u.id;
+  const who = [u.first_name, u.last_name].filter(Boolean).join(" ") + (u.username ? ` (@${u.username})` : "");
+  const title = service ? "Жаңа өтінім" : ownContact ? "Телефон нөмірі" : "Хабарлама";
+  const lines = [head(title, u.id, lang), `Кімнен: ${who}`];
+  if (service) lines.push(`Не керек: ${service}`);
+  if (ownContact) lines.push(`Телефон: ${m.contact.phone_number}`);
+  if (m.text) lines.push("", m.text);
+
+  try {
+    await send(env, env.OWNER_CHAT_ID, lines.join("\n"));
+    if (!m.text && !ownContact) { // сурет, файл, дауыстық хабар
+      await tg(env, "copyMessage", { chat_id: env.OWNER_CHAT_ID, from_chat_id: chat, message_id: m.message_id });
+    }
+  } catch (e) {
+    console.error(e.message);
+    return send(env, chat, t.fail);
+  }
+
+  await send(env, chat, service ? t.done : t.got, { reply_markup: { remove_keyboard: true } });
+  if (service && !u.username) {
+    await send(env, chat, t.phone, {
+      reply_markup: { keyboard: [[{ text: t.share, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
+    });
+  }
+}
+
+async function answerClient(m, clientId, env) {
+  try {
+    await tg(env, "copyMessage", { chat_id: clientId, from_chat_id: m.chat.id, message_id: m.message_id });
+    await send(env, m.chat.id, "Клиентке жіберілді.");
+  } catch (e) {
+    await send(env, m.chat.id, `Жіберілмеді: клиент ботты бұғаттаған болуы мүмкін. (${e.message})`);
+  }
+}
+
+// ---------- Сайттағы форма ----------
+async function onSiteForm(request, env) {
+  const cors = {
+    "access-control-allow-origin": SITE_ORIGIN,
+    "access-control-allow-methods": "POST",
+    "access-control-allow-headers": "content-type",
+    vary: "origin"
+  };
+  const reply = (status, body) => Response.json(body, { status, headers: cors });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return reply(405, { ok: false });
+  if (request.headers.get("origin") !== SITE_ORIGIN) return reply(403, { ok: false });
+
+  let d;
+  try { d = await request.json(); } catch (e) { return reply(400, { ok: false }); }
+  if (!d || typeof d !== "object") return reply(400, { ok: false });
+  if (d.website) return reply(200, { ok: true }); // көрінбейтін өріс: оны тек спам-боттар толтырады
+
+  const f = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const name = f(d.name, 100), phone = f(d.phone, 100), email = f(d.email, 200);
+  if (!name || (!phone && !email)) return reply(400, { ok: false });
+
+  try {
+    await send(env, env.OWNER_CHAT_ID, [
+      "Сайттан өтінім (ботта емес, төмендегі байланысқа жауап беріңіз)",
+      `Аты: ${name}`,
+      `Телефон / Telegram: ${phone || "—"}`,
+      `Email: ${email || "—"}`,
+      `Не керек: ${f(d.service, 100) || "—"}`,
+      "",
+      f(d.message, 3000) || "—"
+    ].join("\n"));
+    return reply(200, { ok: true });
+  } catch (e) {
+    console.error(e.message);
+    return reply(502, { ok: false });
+  }
+}
